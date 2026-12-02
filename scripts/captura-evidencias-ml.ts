@@ -1,3 +1,4 @@
+import { continuarDemo } from './consentimiento-demo.ts'
 // Recorre el flujo de la demo del modelo de morosidad y guarda capturas y la tabla mostrada (Anexo C):
 // Cuotas → generar el mes siguiente → Predicción de morosidad → Calcular riesgo de hoy, en escritorio y celular,
 // más el intento de un propietario de abrir la pantalla. Escribe en ml/modelo_morosidad/evidencias/.
@@ -17,6 +18,7 @@ async function entrar(p: Page, correo: string) {
   await p.getByPlaceholder('tu@correo.com').fill(correo)
   await p.getByPlaceholder('Ingresa tu contraseña').fill('Demo2026!')
   await p.getByRole('button', { name: 'Ingresar' }).click()
+  await continuarDemo(p)
   await p.waitForURL(u => !u.pathname.startsWith('/login'), { timeout: 20000 })
 }
 

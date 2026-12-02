@@ -1,3 +1,4 @@
+import { continuarDemo } from './consentimiento-demo.ts'
 // Graba un video breve del flujo completo (plan B si falla internet en la exposición):
 // propietario (Casa 12) registra un pago → la administración lo ve en tiempo real y lo aprueba →
 // el propietario ve «Pagada» → reportes, auditoría y predicción de morosidad.
@@ -27,6 +28,7 @@ async function entrar(p: Page, correo: string) {
   await p.getByPlaceholder('Ingresa tu contraseña').fill(CLAVE)
   await pausa(p, 600)
   await p.getByRole('button', { name: 'Ingresar' }).click()
+  await continuarDemo(p)
   await p.waitForURL(u => !u.pathname.startsWith('/login'), { timeout: 20000 })
   await pausa(p)
 }

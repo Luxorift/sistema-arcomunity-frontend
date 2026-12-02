@@ -1,3 +1,4 @@
+import { continuarDemo } from './consentimiento-demo.ts'
 // Capturas de las pantallas principales en modo claro y oscuro (escritorio y celular). Solo lee.
 // Sirven para revisar el diseño y como respaldo (plan B) si falla internet durante la exposición.
 // Uso: CAPTURAS=carpeta npm run capturas:temas    (APP_URL=… para la versión publicada)
@@ -33,6 +34,7 @@ async function entrar(p: Page, correo: string) {
   await p.getByPlaceholder('tu@correo.com').fill(correo)
   await p.getByPlaceholder('Ingresa tu contraseña').fill(CLAVE_DEMO)
   await p.getByRole('button', { name: 'Ingresar' }).click()
+  await continuarDemo(p)
   await p.waitForURL(u => !u.pathname.startsWith('/login'), { timeout: 20000 })
 }
 

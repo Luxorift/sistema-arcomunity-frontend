@@ -1,3 +1,4 @@
+import { continuarDemo } from './consentimiento-demo.ts'
 // Graba el video del flujo de extremo a extremo del Proyecto Final (unos 2–3 minutos):
 // 1) la administración genera las cuotas del mes siguiente → 2) el modelo v1 calcula su riesgo en la base →
 // 3) la administración registra un recordatorio → 4) falla simulada: regla manual de respaldo →
@@ -47,6 +48,7 @@ async function entrar(p: Page, correo: string) {
   await p.getByPlaceholder('tu@correo.com').fill(correo)
   await p.getByPlaceholder('Ingresa tu contraseña').fill(CLAVE)
   await p.getByRole('button', { name: 'Ingresar' }).click()
+  await continuarDemo(p)
   await p.waitForURL(u => !u.pathname.startsWith('/login'), { timeout: 20000 })
 }
 const toast = (p: Page) => p.locator('.toast').last()

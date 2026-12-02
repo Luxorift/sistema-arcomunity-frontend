@@ -1,3 +1,4 @@
+import { AvisoDatos, DECLARACION } from './privacidad'
 import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { ArrowRight, CheckCircle2, Eye, EyeOff, KeyRound, LockKeyhole, Mail, ShieldCheck, Sparkles, UsersRound } from 'lucide-react'
@@ -46,9 +47,9 @@ function AuthShell({ children, pie }: { children: ReactNode; pie?: ReactNode }) 
       </div>
       <div className="auth-aside-foot">Arcomunity · Proyecto universitario UTP · Datos de demostración simulados</div>
     </div></div>
-    <div className="auth-main"><div className="auth-mobile-brand"><Brand /></div>
+    <main className="auth-main"><div className="auth-mobile-brand"><Brand /></div>
       <div className="auth-form-wrap"><div className="auth-top"><Simulado /><div className="auth-top-acciones">{pie}<BotonTema /></div></div>{children}</div>
-    </div>
+    </main>
   </div>
 }
 
@@ -80,6 +81,7 @@ function Login() {
       <label className="field"><span>Contraseña</span><CampoClave value={clave} onChange={setClave} placeholder="Ingresa tu contraseña" autoComplete="current-password" /></label>
       {error && <div role="alert" className="form-error">{error}</div>}
       <button className="button button-primary auth-submit" disabled={cargando}>{cargando ? 'Ingresando…' : 'Ingresar'} <ArrowRight size={19} /></button>
+      <Link className="text-link" to="/privacidad">Privacidad y consentimiento</Link>
       <Link className="text-link" to="/recuperar">¿Olvidaste tu contraseña?</Link>
     </form>
     <div className="demo-accounts">
@@ -152,7 +154,8 @@ function Registro() {
           <label className="field"><span>Correo electrónico</span><input type="email" required autoComplete="email" value={f.correo} onChange={e => set('correo')(e.target.value)} placeholder="tu@correo.com" /></label>
           <label className="field"><span>Contraseña</span><CampoClave value={f.clave} onChange={set('clave')} placeholder="Mínimo 8 caracteres" autoComplete="new-password" minLength={8} /></label>
         </div>
-        <label className="consent"><input type="checkbox" required checked={consentimiento} onChange={e => setConsentimiento(e.target.checked)} /><span>Acepto que la junta trate mis datos (nombre, correo, teléfono y pagos) solo para gestionar cuotas, conciliar pagos y rendir cuentas a la comunidad, según la Ley N.º 29733. Mi nombre no se muestra a otros vecinos.</span></label>
+        <details className="aviso-registro"><summary>Leer el aviso de privacidad</summary><AvisoDatos /></details>
+        <label className="consent"><input type="checkbox" required checked={consentimiento} onChange={e => setConsentimiento(e.target.checked)} /><span>{DECLARACION}</span></label>
       </>}
       {error && <div role="alert" className="form-error">{error}</div>}
       {unidades && <button className="button button-primary auth-submit" disabled={cargando}>{cargando ? 'Creando cuenta…' : 'Crear cuenta'} <ArrowRight size={19} /></button>}
@@ -228,11 +231,50 @@ function ConfiguracionFaltante() {
 
 const inicio = (rol?: string) => (rol === 'admin' ? '/admin' : '/mi-cuenta')
 
+function Privacidad() {
+  const { usuario, estado, decidirConsentimiento, salir } = useApp()
+  const navigate = useNavigate()
+  const [marcado, setMarcado] = useState(false)
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => { document.title = 'Privacidad y consentimiento · Arcomunity' }, [])
+  const decidir = async (aceptar: boolean) => {
+    setGuardando(true)
+    try {
+      const fallo = await decidirConsentimiento(aceptar)
+      if (fallo) { setError(fallo); return }
+      if (!aceptar) await salir()
+      navigate(aceptar ? inicio(usuario?.rol) : '/login', { replace: true })
+    } catch { setError('No se pudo comprobar la decisión. Revisa tu conexión y vuelve a intentarlo.') }
+    finally { setGuardando(false) }
+  }
+  if (estado === 'cargando') return <Cargando pantalla />
+  return <AuthShell>
+    <div className="auth-heading"><h1>Privacidad y consentimiento</h1><p>Lee cómo se usan los datos antes de decidir.</p></div>
+    <AvisoDatos />
+    {error && <p role="alert" className="form-error">{error}</p>}
+    {!usuario ? <Link className="text-link" to="/login">Volver al acceso</Link> :
+      <div className="form-stack">
+        {!usuario.avisoDisponible ? <p role="alert">No se pudo verificar la versión del aviso. <button type="button" className="button button-secondary" onClick={() => window.location.reload()}>Volver a cargar</button></p> :
+          usuario.consentimientoEn ? <>
+            <p>Tu aceptación se registró el {new Date(usuario.consentimientoEn).toLocaleString('es-PE', { timeZone: 'America/Lima' })} (hora de Lima).</p>
+            <Link className="button button-primary" to={inicio(usuario.rol)}>Volver al panel</Link>
+            <button className="button button-secondary" disabled={guardando} onClick={() => void decidir(false)}>Retirar mi aceptación y salir</button>
+          </> : <>
+            <label className="consent"><input type="checkbox" checked={marcado} onChange={e => setMarcado(e.target.checked)} /><span>{DECLARACION}</span></label>
+            <button className="button button-primary" disabled={!marcado || guardando} onClick={() => void decidir(true)}>Aceptar y continuar</button>
+          </>}
+        {!usuario.consentimientoEn && <button className="button button-secondary" disabled={guardando} onClick={() => void salir()}>Salir sin aceptar</button>}
+      </div>}
+  </AuthShell>
+}
+
 function Protegida({ children, rol }: { children: ReactNode; rol?: 'admin' | 'propietario' }) {
   const { usuario, estado } = useApp()
   if (estado === 'cargando') return <Cargando pantalla />
   if (estado === 'sin_membresia') return <SinMembresia />
   if (!usuario) return <Navigate to="/login" replace />
+  if (!usuario.avisoDisponible || !usuario.consentimientoEn) return <Navigate to="/privacidad" replace />
   if (rol && usuario.rol !== rol) return <Navigate to={inicio(usuario.rol)} replace />
   return <AppLayout><Suspense fallback={<Cargando />}>{children}</Suspense></AppLayout>
 }
@@ -249,6 +291,7 @@ function AppRoutes() {
   const { usuario, estado } = useApp()
   useEffect(() => { document.documentElement.lang = 'es-PE' }, [])
   return <Routes>
+    <Route path="/privacidad" element={<Privacidad />} />
     <Route path="/login" element={<Publica><Login /></Publica>} />
     <Route path="/registro" element={<Publica><Registro /></Publica>} />
     <Route path="/recuperar" element={<Publica><Recuperar /></Publica>} />

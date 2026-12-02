@@ -1,3 +1,4 @@
+import { continuarDemo } from './consentimiento-demo.ts'
 // Auditoría automática de accesibilidad (WCAG 2.2 A/AA con axe-core) en modo claro y oscuro, escritorio,
 // móvil y el equivalente a 200 % de zoom (683×384 px de ventana CSS en una pantalla de 1366×768).
 // Solo lee: abre pantallas, menús y ventanas de confirmación sin confirmar nada. axe no reemplaza la
@@ -52,6 +53,7 @@ async function entrar(p: Page, correo: string) {
   await p.getByPlaceholder('tu@correo.com').fill(correo)
   await p.getByPlaceholder('Ingresa tu contraseña').fill(CLAVE_DEMO)
   await p.getByRole('button', { name: 'Ingresar' }).click()
+  await continuarDemo(p)
   await p.waitForURL(u => !u.pathname.startsWith('/login'), { timeout: 20000 })
 }
 
