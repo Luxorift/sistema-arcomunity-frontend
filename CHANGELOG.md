@@ -21,6 +21,12 @@ corresponden a la zona horaria de Lima.
 
 ---
 
+## 3.1.0 · 02/12/2026 · Consentimiento informado
+
+- Aviso consultable antes del registro y desde el panel. Describe la finalidad preventiva del modelo, el acceso por rol, los doce meses de la bitácora y los derechos del titular.
+- La migración 1600 conserva las decisiones con versión, fecha del servidor, origen y retirada. Las cuentas individuales renuevan su aceptación cuando cambia el aviso. Las cuentas compartidas lo hacen por sesión.
+- Los recorridos automatizados de la demostración incluyen la nueva pantalla de decisión. La migración 1500 y los artefactos de v1 siguen siendo la base del flujo predictivo.
+
 ## [3.0.0] — 27/11/2026 · PROY · Publicado (`main` en `4d64550`, etiqueta `v3.0.0`)
 
 ### PR #37 · Corrección del modelo base y ciclo de mejora (`feat/modelo-mejora-proy`)

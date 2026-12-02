@@ -1,3 +1,4 @@
+import { continuarDemo } from './consentimiento-demo.ts'
 // Auditoría de solo lectura de la interfaz: recorre todas las pantallas por rol en escritorio y
 // móvil (Chrome del sistema) y revisa errores de consola, peticiones fallidas, desborde horizontal y
 // accesibilidad básica (nombres accesibles, etiquetas, alt, encabezados, idioma, tamaño táctil).
@@ -29,6 +30,7 @@ async function entrar(p: Page, correo: string) {
   await p.getByPlaceholder('tu@correo.com').fill(correo)
   await p.getByPlaceholder('Ingresa tu contraseña').fill(CLAVE_DEMO)
   await p.getByRole('button', { name: 'Ingresar' }).click()
+  await continuarDemo(p)
   await p.waitForURL(u => !u.pathname.startsWith('/login'), { timeout: 20000 })
 }
 

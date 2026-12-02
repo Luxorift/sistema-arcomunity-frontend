@@ -1,3 +1,4 @@
+import { continuarDemo } from './consentimiento-demo.ts'
 // Recorre la web como lo haría el docente siguiendo solo el README: abre /login, escribe el correo y la
 // contraseña de cada cuenta de demostración e ingresa, en Chrome y Edge, en escritorio y en celular.
 // Comprueba a dónde llega cada perfil, lo que ve y que un propietario no entra al panel administrativo.
@@ -36,6 +37,7 @@ async function probar(p: Page, perfil: Perfil, etiqueta: string) {
   await p.getByLabel(/Correo/i).first().fill(perfil.correo)
   await p.getByLabel(/Contraseña/i).first().fill(CLAVE)
   await p.getByRole('button', { name: 'Ingresar' }).click()
+  await continuarDemo(p)
   await p.waitForURL(u => !u.pathname.startsWith('/login'), { timeout: 20000 }).catch(() => {})
   const ruta = new URL(p.url()).pathname
   check(`${etiqueta}: entra y llega a ${perfil.destino}`, ruta === perfil.destino, `llegó a ${ruta}`)

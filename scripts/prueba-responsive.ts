@@ -1,3 +1,4 @@
+import { continuarDemo } from './consentimiento-demo.ts'
 // Prueba de regresión responsive (solo lectura): recorre pantallas, menú, modales y los pasos del pago
 // en varios tamaños con Chrome y Edge, y busca contenido que se sale del ancho o queda recortado.
 // No basta con comparar scrollWidth: un overflow-x:hidden en html/body esconde el desborde. Por eso
@@ -191,6 +192,7 @@ async function entrar(p: Page, correo: string) {
   await p.getByPlaceholder('tu@correo.com').fill(correo)
   await p.getByPlaceholder('Ingresa tu contraseña').fill(CLAVE_DEMO)
   await p.getByRole('button', { name: 'Ingresar' }).click()
+  await continuarDemo(p)
   await p.waitForURL(u => !u.pathname.startsWith('/login'), { timeout: 20000 })
 }
 

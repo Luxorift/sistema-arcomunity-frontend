@@ -1,3 +1,4 @@
+import { continuarDemo } from './consentimiento-demo.ts'
 // Prueba de extremo a extremo en dos navegadores reales distintos (Edge y Chrome instalados en el
 // sistema) con perfiles aislados, contra el frontend local y el Supabase real.
 //   Edge   → propietaria Casa 12 paga S/ 140 (monto distinto) con el comprobante de ejemplo.
@@ -23,6 +24,7 @@ async function entrar(p: Page, correo: string) {
   await p.getByPlaceholder('tu@correo.com').fill(correo)
   await p.getByPlaceholder('Ingresa tu contraseña').fill(CLAVE_DEMO)
   await p.getByRole('button', { name: 'Ingresar' }).click()
+  await continuarDemo(p)
   await p.waitForURL(u => !u.pathname.startsWith('/login'), { timeout: 20000 })
 }
 
