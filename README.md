@@ -255,3 +255,11 @@ Guion completo (8–10 min y 3–5 min), plan B y lista previa: [docs/DEMO_APF3_
 - Predicción de morosidad: preparada pero **sin modelo**; la pantalla no muestra resultados inventados.
 - Si una subida de comprobante tiene éxito y el envío del pago falla, el archivo queda en Storage sin
   usarse (no se borra desde el navegador por diseño: los comprobantes son inmutables).
+
+## Privacidad y consentimiento (v3.1.0)
+
+El aviso está disponible en `/privacidad`, desde el acceso, el registro y el menú del panel. En la demo se trabaja con datos ficticios. La primera vez, lee el aviso, marca la casilla y pulsa «Aceptar y continuar». En una cuenta pública cada sesión toma su propia decisión. Una cuenta individual conserva su aceptación de esa versión. Desde el aviso se puede consultar la fecha y retirar la aceptación.
+
+La migración 1600 añade el historial de decisiones. La RPC obtiene la identidad de la sesión y PostgreSQL fija la fecha. El cliente no puede escribir directamente en la tabla. Al cambiar el aviso se versionan juntos el texto de `src/privacidad.tsx` y la versión vigente de la base mediante una migración nueva. El repositorio conserva el texto de cada versión. No se migra el booleano anterior como aceptación del texto ampliado. La pantalla verifica la decisión antes de cargar el panel. El control de acceso a los datos sigue a cargo de RLS y de las funciones autorizadas existentes. La retirada impide continuar en la interfaz con esa aceptación. La demo procesa un historial vecinal simulado y no dispone de una mesa de partes para solicitudes ARCO.
+
+Referencias oficiales: [Ley 29733](https://www.gob.pe/institucion/congreso-de-la-republica/normas-legales/243470-29733), [D. S. 016-2024-JUS](https://www.gob.pe/institucion/anpd/normas-legales/6554453-n-016-2024-jus), [Ley 31814](https://www.gob.pe/institucion/congreso-de-la-republica/normas-legales/4565760-31814) y [D. S. 115-2025-PCM](https://www.gob.pe/institucion/pcm/normas-legales/7133522-115-2025-pcm).

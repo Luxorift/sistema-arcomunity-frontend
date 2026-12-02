@@ -1,3 +1,4 @@
+import { VERSION_AVISO } from './privacidad'
 // Estado de la aplicación respaldado por Supabase.
 // - La sesión viene de Supabase Auth; el rol y la junta, de la función mi_contexto() (servidor).
 // - Las lecturas pasan por RLS: cada usuario recibe solo lo que puede ver.
@@ -18,6 +19,8 @@ export type Usuario = {
   rol: Rol
   juntaId: string
   juntaNombre: string
+  consentimientoEn: string | null
+  avisoDisponible: boolean
   unidadId?: string
   unidadCodigo?: string
 }
@@ -156,6 +159,7 @@ type Contexto = {
   cerrarAviso: () => void
   recargar: () => Promise<void>
   entrar: (correo: string, clave: string) => Promise<string | null>
+  decidirConsentimiento: (aceptar: boolean) => Promise<string | null>
   salir: () => Promise<void>
   registrar: (e: { nombre: string; correo: string; clave: string; telefono?: string; codigo: string; unidadId: string; consentimiento: boolean }) => Promise<Resultado<{ requiereConfirmacion: boolean }>>
   unidadesDisponibles: (codigo: string) => Promise<Resultado<{ id: string; codigo: string; junta: string }[]>>
@@ -230,13 +234,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     let activo = true
     setEstado('cargando')
     ;(async () => {
-      const { data, error } = await supabase.rpc('mi_contexto')
+      const [{ data, error }, aviso] = await Promise.all([supabase.rpc('mi_contexto'), supabase.rpc('mi_consentimiento')])
       if (!activo) return
       if (error || !data) { setUsuario(null); setEstado('sin_membresia'); if (error) mostrar(mensajeError(error), 'error'); return }
       const ctx = data as { perfil: Fila | null; membresias: { junta_id: string; junta_nombre: string; rol: Rol; unidades: { id: string; codigo: string }[] }[] }
       const m = ctx.membresias.find(x => x.rol === 'admin') ?? ctx.membresias[0]
       if (!m || !ctx.perfil) { setUsuario(null); setEstado('sin_membresia'); return }
       setUsuario({
+        avisoDisponible: !aviso.error && aviso.data?.version === VERSION_AVISO,
+        consentimientoEn: aviso.data?.version === VERSION_AVISO ? aviso.data.aceptado_en : null,
         id: String(ctx.perfil.id), nombre: String(ctx.perfil.nombre_completo), correo: String(ctx.perfil.correo),
         telefono: str(ctx.perfil.telefono), rol: m.rol, juntaId: m.junta_id, juntaNombre: m.junta_nombre,
         unidadId: m.unidades[0]?.id, unidadCodigo: m.unidades[0]?.codigo,
@@ -310,11 +316,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [cargarCuotasYPagos, mostrar])
 
-  useEffect(() => { if (usuario) void cargarTodo(usuario) }, [usuario, cargarTodo])
+  useEffect(() => { if (usuario?.consentimientoEn) void cargarTodo(usuario) }, [usuario, cargarTodo])
 
   // Tiempo real: otro dispositivo registra o revisa un pago → se refrescan cuotas y pagos.
   useEffect(() => {
-    if (!usuario) return
+    if (!usuario?.consentimientoEn) return
     let temporizador: ReturnType<typeof setTimeout> | undefined
     const refrescar = () => {
       clearTimeout(temporizador)
@@ -369,6 +375,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const { error } = await supabase.auth.signInWithPassword({ email: correo.trim().toLowerCase(), password: clave })
         return error ? mensajeError(error, 'login') : null
       },
+      decidirConsentimiento: async aceptar => {
+        const id = usuario?.id
+        if (!id) return 'Inicia sesión.'
+        const decision = await rpc('decidir_consentimiento', { p_version: VERSION_AVISO, p_aceptar: aceptar })
+        if (!decision.ok) return decision.error
+        const confirmacion = await rpc<{ version: string; aceptado_en: string | null }>('mi_consentimiento')
+        if (!confirmacion.ok || confirmacion.data.version !== VERSION_AVISO) {
+          setUsuario(u => u?.id === id ? { ...u, consentimientoEn: null, avisoDisponible: false } : u)
+          return 'Vuelve a cargar la página para comprobar tu decisión.'
+        }
+        setUsuario(u => u?.id === id ? { ...u, consentimientoEn: confirmacion.data.aceptado_en } : u)
+        if (!aceptar) { setDatos(datosVacios); setDatosListos(false) }
+        return null
+      },
       salir: async () => {
         await supabase.auth.signOut()
         setSesion(null)
@@ -387,7 +407,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           password: e.clave,
           options: {
             emailRedirectTo: window.location.origin,
-            data: { nombre_completo: e.nombre.trim(), telefono: e.telefono?.trim() || '', codigo_invitacion: e.codigo.trim().toUpperCase(), unidad_id: e.unidadId, acepto_datos: e.consentimiento ? 'true' : 'false' },
+            data: { nombre_completo: e.nombre.trim(), telefono: e.telefono?.trim() || '', codigo_invitacion: e.codigo.trim().toUpperCase(), unidad_id: e.unidadId, consentimiento_version: VERSION_AVISO, acepto_datos: e.consentimiento ? 'true' : 'false' },
           },
         })
         if (error) return { ok: false, error: mensajeError(error, 'registro') }
